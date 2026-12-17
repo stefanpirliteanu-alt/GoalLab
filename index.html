@@ -97,6 +97,8 @@ u{text-decoration:none;font-weight:700;letter-spacing:.4px}u.ac{color:var(--ok)}
 .tn{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rk{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#34d399,#22d3ee);color:#04211d;font-weight:800;font-size:13px}
 .tms .why{display:block;white-space:normal;font-size:12px;color:var(--mut);margin-top:4px}
+.day small{display:block;font-size:10px;opacity:.7}
+.vb{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#04211d}
 .cfg{position:fixed;inset:0;z-index:40;background:#000c;display:none;align-items:center;padding:20px}.cfg.on{display:flex}
 .cfg>div{width:100%;max-width:420px;margin:auto;padding:20px;border-radius:18px;background:var(--card);border:1px solid var(--gold2)}
 .cfg h2{margin:0 0 8px}.cfg p{color:var(--mut);font-size:13px}.cfg a{color:var(--gold)}
@@ -164,10 +166,11 @@ const color=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return `hs
 
 /* ---------- Lista de meciuri ---------- */
 function buildDays(){
-  const w=['Dum','Lun','Mar','Mie','Joi','Vin','Sâm'];let h='';
-  for(let i=-1;i<=6;i++){const d=new Date();d.setDate(d.getDate()+i);
-    h+=`<button class="day ${i===DAY?'on':''}" data-i="${i}">${i===0?'Azi':w[d.getDay()]}<b>${d.getDate()}</b></button>`}
-  $('#days').innerHTML=h;
+  const w=['Dum','Lun','Mar','Mie','Joi','Vin','Sâm'],mo=['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','nov','dec'];let h='';
+  for(let i=-30;i<=6;i++){const d=new Date();d.setDate(d.getDate()+i);
+    h+=`<button class="day ${i===DAY?'on':''}" data-i="${i}">${i===0?'Azi':w[d.getDay()]}<b>${d.getDate()}</b><small>${mo[d.getMonth()]}</small></button>`}
+  const el=$('#days');el.innerHTML=h;const a=el.querySelector('.on');
+  if(a)el.scrollLeft=a.offsetLeft-el.clientWidth/2+a.offsetWidth/2;
 }
 $('#days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;DAY=+b.dataset.i;buildDays();load()};
 async function loadLeagues(){
@@ -409,18 +412,21 @@ async function drawHist(){
   $('#list').innerHTML=`<div class="sec"><h3>Istoric predicții</h3><div class="mk"><div>Decise<b>${d.length}</b></div><div>Reușită<b>${d.length?(100*w/d.length).toFixed(0)+'%':'—'}</b></div><div>Profit (1u)<b class="${pr>=0?'up':'dn'}">${pr>=0?'+':''}${pr.toFixed(2)}</b></div></div><div class="note">Profit simulat: miză 1 unitate pe fiecare predicție, la cota salvată.</div></div>
   <div class="sec">${h.map(e=>`<div class="mini"><span>${esc(e.home)} – ${esc(e.away)}<br><i>${esc(e.n)} @ ${e.odd.toFixed(2)} · ${new Date(e.date).toLocaleDateString('ro',{day:'2-digit',month:'2-digit'})}</i></span><b class="${e.res==null?'':e.res?'up':'dn'}">${e.res==null?'în așteptare':(e.res?'✓ ':'✗ ')+e.hs+'-'+e.as}</b></div>`).join('')}<button class="btn b2" id="hclr">Șterge istoricul</button></div>`;
   $('#hclr').onclick=()=>{lsSet('bsd_hist',[]);drawHist()}}
+const vb=({m,P})=>{if(m.status!=='finished'||m.hs==null)return'<span style="color:var(--gold2)">›</span>';const w=won(P.k,m.hs,m.as);return `<span class="vb ${w?'V':'Î'}">${w?'✓':'✗'}</span>`};
 function calc(x){const S2={hr:x.hr,ar:x.ar,hs:seasOf(x.m,x.hr),as:seasOf(x.m,x.ar)};
   x.M=x.hr.length&&x.ar.length?model(S2,x.m,x.od):null;x.P=x.M&&pick(x.M,x.od,x.m)}
 const good=x=>x.P&&x.P.real&&x.P.p>=.6&&x.P.p*x.P.odd>=.97;
+const evs=x=>x.P.p*x.P.odd*(.85+.15*Math.min(1,(x.hr.length+x.ar.length)/16));
+function topN(T){const c={},o=[];for(const x of T.out.filter(good).sort((a,b)=>evs(b)-evs(a))){if((c[x.P.k]||0)>=2)continue;c[x.P.k]=(c[x.P.k]||0)+1;o.push(x);if(o.length>=5)break}return o}
 const tscore=x=>x.P.p*(.85+.15*Math.min(1,(x.hr.length+x.ar.length)/16));
 async function drawTips(){
-  const src=ALL.filter(m=>m.status!=='finished'&&m.status!=='live'&&new Date(m.date)>new Date()&&(!LF||(LF==='★'?FAV.includes(m.id):m.league===LF))).slice(0,40);
+  const past=DAY<0,src=ALL.filter(m=>(past?m.status==='finished'&&m.hs!=null:m.status!=='finished'&&m.status!=='live'&&new Date(m.date)>new Date())&&(!LF||(LF==='★'?FAV.includes(m.id):m.league===LF))).slice(0,40);
   if(!src.length){$('#list').innerHTML='<div class="empty">Nu sunt meciuri viitoare în filtrul curent.</div>';return}
   const key=DAY+'|'+LF;if(!TIPS||TIPS.key!==key)TIPS={key,out:[],done:0,run:false,fin:false,msg:''};
   const T=TIPS,show=()=>{if(VIEW!=='p'||TIPS!==T)return;
-    const o=T.out.filter(good).sort((a,b)=>tscore(b)-tscore(a)).slice(0,5);
-    const st=!T.fin?(T.msg||`Analizez… ${T.done}/${src.length} meciuri`):o.length?`Top ${o.length} din ${src.length} meciuri analizate. Cote 1.30–2.00, probabilitate ≥60%, combinate cu piața.`:'Nicio predicție nu trece filtrul de calitate (probabilitate ≥60%, cotă 1.30–2.00, fără valoare negativă). Azi e mai bine să nu pariezi.';
-    $('#list').innerHTML=`<div class="sec"><h3>Pontul zilei</h3><div class="note" style="margin:0">${st}</div></div>`+o.map((x,i)=>{const{m,P,M}=x;return `<div class="m" data-id="${m.id}"><div class="rk">${i+1}</div><div class="tms"><div><span class="tn">${logo(m.hid,m.home,20)}${esc(m.home)}</span></div><div><span class="tn">${logo(m.aid,m.away,20)}${esc(m.away)}</span></div><div class="tp"><span>${esc(P.n)}</span><span>${P.odd.toFixed(2)} · ${(P.p*100).toFixed(0)}%</span></div><div class="why">${fmtT(m.date)} · xG ${M.lh.toFixed(1)}–${M.la.toFixed(1)}${M.mk?' · confirmat de piață':''}${M.ctx[0]?' · '+esc(M.ctx[0]):''}</div></div><span style="color:var(--gold2)">›</span></div>`}).join('')};
+    const o=topN(T),dec=o.filter(x=>x.m.status==='finished'&&x.m.hs!=null),wn=dec.filter(x=>won(x.P.k,x.m.hs,x.m.as)).length,pf=dec.reduce((t,x)=>t+(won(x.P.k,x.m.hs,x.m.as)?x.P.odd-1:-1),0);
+    const st=!T.fin?(T.msg||`Analizez… ${T.done}/${src.length} meciuri`):o.length?`Top ${o.length} din ${src.length} meciuri analizate.${dec.length?` Validare: ${wn}/${dec.length} corecte · profit ${pf>=0?'+':''}${pf.toFixed(2)}u (date de dinaintea meciului, cote de închidere).`:' Cote 1.30–2.00, probabilitate ≥60%, combinate cu piața.'}`:'Nicio predicție nu trece filtrul de calitate (probabilitate ≥60%, cotă 1.30–2.00, fără valoare negativă). Azi e mai bine să nu pariezi.';
+    $('#list').innerHTML=`<div class="sec"><h3>Pontul zilei${past?' · '+new Date(src[0].date).toLocaleDateString('ro',{day:'numeric',month:'short'}):''}</h3><div class="note" style="margin:0">${st}</div></div>`+o.map((x,i)=>{const{m,P,M}=x;return `<div class="m" data-id="${m.id}"><div class="rk">${i+1}</div><div class="tms"><div><span class="tn">${logo(m.hid,m.home,20)}${esc(m.home)}</span></div><div><span class="tn">${logo(m.aid,m.away,20)}${esc(m.away)}</span></div><div class="tp"><span>${esc(P.n)}</span><span>${P.odd.toFixed(2)} · ${(P.p*100).toFixed(0)}%</span></div><div class="why">${m.status==='finished'?`FT ${m.hs}-${m.as}`:fmtT(m.date)} · xG ${M.lh.toFixed(1)}–${M.la.toFixed(1)}${M.mk?' · confirmat de piață':''}${M.ctx[0]?' · '+esc(M.ctx[0]):''}</div></div>${vb(x)}</div>`}).join('')};
   show();if(T.run)return;T.run=true;let i=0;
   await Promise.all([0,1,2].map(async()=>{while(i<src.length){const m=src[i++];
     try{const [hr,ar,o]=await Promise.all([tRecs(m,m.hid),tRecs(m,m.aid),api(`/events/${m.id}/odds/`).catch(()=>null)]);
@@ -430,7 +436,7 @@ async function drawTips(){
   const top=T.out.filter(x=>x.P).sort((a,b)=>b.P.p-a.P.p).slice(0,8);let k=0;
   await Promise.all([0,1].map(async()=>{while(k<top.length){const x=top[k++];
     await Promise.all([enrich(x.hr,5),enrich(x.ar,5),enrich(seasOf(x.m,x.hr),10),enrich(seasOf(x.m,x.ar),10)]);calc(x);show()}}));
-  T.fin=true;T.out.filter(good).sort((a,b)=>tscore(b)-tscore(a)).slice(0,5).forEach(x=>saveHist(x.m,x.P));show()}
+  T.fin=true;topN(T).forEach(x=>saveHist(x.m,x.P));show()}
 function render(){
   $('#lgs').style.display=VIEW==='h'?'none':'';if(VIEW!=='h')chips();
   VIEW==='m'?draw():VIEW==='p'?drawTips():drawHist()}

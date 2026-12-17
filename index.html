@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GoalLab">
+<title>GoalLab · Statistici fotbal</title>
+<style>
+:root{--bg:#080d18;--card:#111a2c;--card2:#18243b;--line:#243250;--gold:#4fd1c5;--gold2:#2b9a9a;--tx:#eaf0fb;--mut:#8796b3;--ok:#4ade80;--bad:#fb7185;--mid:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px)}
+button,input{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 10px) 14px 8px;background:linear-gradient(var(--bg) 85%,transparent);backdrop-filter:blur(8px)}
+.top{display:flex;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:22px;letter-spacing:.3px}h1 b{color:var(--gold)}
+.ib{background:var(--card);border:1px solid var(--line);border-radius:12px;width:38px;height:38px}
+.search{width:100%;margin-top:10px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);outline:0}
+.days{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;padding:7px 13px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-align:center;font-size:12px;color:var(--mut);min-width:58px}
+.day b{display:block;font-size:15px;color:var(--tx)}
+.day.on{background:linear-gradient(135deg,#34d399,#22d3ee);color:#04211d;border-color:transparent}.day.on b{color:#04211d}
+main{padding:0 14px}
+.lg{display:flex;align-items:center;gap:8px;margin:18px 2px 8px;font-size:12px;font-weight:700;letter-spacing:.8px;color:var(--gold);text-transform:uppercase}
+.m{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;transition:transform .12s}
+.m:active{transform:scale(.98)}
+.tm{width:46px;text-align:center;font-size:13px;color:var(--mut)}
+.tms{flex:1;min-width:0}.tms div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;gap:8px}
+.tms div+div{margin-top:3px}.sc{font-weight:700;color:var(--gold)}
+.live{color:var(--bad);font-weight:700;animation:bl 1.2s infinite}@keyframes bl{50%{opacity:.35}}
+.empty,.err{padding:40px 16px;text-align:center;color:var(--mut)}.err{color:var(--bad)}
+.sk{height:62px;border-radius:14px;margin-bottom:8px;background:linear-gradient(90deg,var(--card) 25%,var(--card2) 50%,var(--card) 75%);background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
+#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
+#sheet.open{transform:none}
+.bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px)}
+.bar span{flex:1;font-size:12px;color:var(--gold);font-weight:700;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero{margin:6px 14px;padding:18px 12px;border-radius:18px;background:radial-gradient(circle at 50% 0,var(--card2),var(--card));border:1px solid var(--line);text-align:center}
+.hr{display:flex;align-items:center;justify-content:space-around;gap:6px}
+.tmb{flex:1;font-weight:700;font-size:14px}
+.av{width:58px;height:58px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;border:2px solid var(--gold2)}
+.vs{color:var(--mut);font-size:13px}.ko{margin-top:10px;color:var(--mut);font-size:13px}
+.od{display:flex;gap:8px;margin-top:6px}.od div{flex:1;padding:7px 0;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:12px;color:var(--mut)}.od b{display:block;color:var(--gold);font-size:16px}
+.tabs{display:flex;margin:14px;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.tabs button{flex:1;padding:10px;border:0;border-radius:10px;background:none;color:var(--mut);font-weight:600}
+.tabs button.on{background:linear-gradient(135deg,#34d399,#22d3ee);color:#04211d}
+.sec{margin:0 14px 14px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.sec h3{margin:0 0 10px;font-size:13px;letter-spacing:.7px;text-transform:uppercase;color:var(--gold)}
+.row{display:grid;grid-template-columns:78px 1fr 78px;align-items:center;gap:6px;margin:7px 0;text-align:center}
+.row .l{font-size:13px;color:var(--mut);font-weight:600}
+.pill{padding:7px 0;border-radius:10px;font-weight:700;background:var(--card2);color:var(--tx)}
+.pill.w{background:linear-gradient(135deg,#34d399,#22d3ee);color:#04211d}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+.nm{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:4px;font-weight:700}
+.chips{display:flex;gap:5px;justify-content:center}
+.ch{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#111}
+.V{background:var(--ok)}.E{background:var(--mid)}.Î{background:var(--bad)}
+.mini{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.mini:last-child{border:0}.mini i{color:var(--mut);font-style:normal}
+.pb{margin:9px 0}.pb .t{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.tr{height:9px;border-radius:9px;background:var(--card2);overflow:hidden}.tr>div{height:100%;border-radius:9px;background:linear-gradient(90deg,#6366f1,#22d3ee);transition:width .6s}
+.pick{margin:0 14px 14px;padding:18px;border-radius:18px;background:linear-gradient(145deg,var(--card2),var(--card));border:1px solid var(--gold2);box-shadow:0 0 30px #4fd1c533}
+.pick .k{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--gold)}
+.pick .big{font-size:22px;font-weight:800;margin:6px 0}
+.pick .q{display:inline-block;padding:6px 14px;border-radius:12px;background:linear-gradient(135deg,#34d399,#22d3ee);color:#04211d;font-weight:800;font-size:18px}
+.pick p{color:#d9cfb8;font-size:14px;margin:12px 0 0}
+.disc{margin:0 14px;color:var(--mut);font-size:11px;text-align:center}
+.lgs{padding:2px 14px 4px;margin-top:4px}
+.lc{flex:0 0 auto;padding:7px 12px;border-radius:20px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--tx);white-space:nowrap}
+.lc b{margin-left:4px;color:var(--gold);font-size:12px}.lc.z{opacity:.45}
+.lc.on{background:linear-gradient(135deg,#34d399,#22d3ee);color:#04211d;border-color:transparent;opacity:1}.lc.on b{color:#04211d}
+.tb+.tb{margin-top:18px}
+.th{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.th b{font-size:15px}.th span{font-size:12px;color:var(--mut)}
+.fr{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.fo,.fs{display:flex;flex-direction:column;min-width:0}.fo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.fs{text-align:right}.fs b{font-size:16px}
+.fo i,.fs i{font-style:normal;font-size:11px;color:var(--mut)}
+u{text-decoration:none;font-weight:700;letter-spacing:.4px}u.ac{color:var(--ok)}u.dp{color:#a5b4fc}
+.olab{margin-top:12px;font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--mut)}
+.mk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.mk div{padding:8px 4px;border-radius:10px;background:var(--card2);text-align:center;font-size:12px;color:var(--mut)}.mk b{display:block;font-size:16px;color:var(--tx)}
+.res{margin-top:12px;padding:8px 12px;border-radius:10px;font-weight:700;font-size:14px;color:#04211d}
+[data-theme=verde]{--bg:#07110d;--card:#0f1d17;--card2:#16291f;--line:#1f3a2c;--gold:#4ade80;--gold2:#22a35a;--tx:#e8f5ec;--mut:#7fa08c}
+[data-theme=mov]{--bg:#0e0a1a;--card:#181228;--card2:#221a38;--line:#33284f;--gold:#c084fc;--gold2:#8b5cf6;--tx:#f0eafc;--mut:#9a8fb8}
+[data-theme=luminos]{--bg:#f1f5fa;--card:#fff;--card2:#e9eff7;--line:#d6e0ee;--gold:#0d9488;--gold2:#0f766e;--tx:#0f172a;--mut:#5b6b85;--ok:#16a34a;--bad:#dc2626;--mid:#d97706}
+.nav{display:flex;gap:6px;margin-top:10px}.nav button{flex:1;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-weight:600;font-size:13px}.nav button.on{background:linear-gradient(135deg,#34d399,#22d3ee);color:#04211d;border-color:transparent}
+.st{font-size:20px;color:var(--mut);padding:0 4px}.st.on{color:#fbbf24}
+.loc{display:inline-block;margin-bottom:8px;padding:3px 10px;border-radius:20px;background:linear-gradient(135deg,#34d399,#22d3ee);color:#04211d;font-weight:800;font-size:12px}
+.vs3{display:grid;grid-template-columns:1fr 52px 52px 44px;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;text-align:right}.vs3 span:first-child{text-align:left}.vs3.hd{border:0;color:var(--mut);font-size:11px}.up{color:var(--ok)}.dn{color:var(--bad)}
+.tg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}.tg button{padding:7px 12px;border-radius:20px;border:1px solid var(--line);background:var(--bg)}.tg button.on{background:var(--gold2);color:#fff}
+.dg{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--mut);max-height:220px;overflow:auto;margin:8px 0 0}
+.btn.b2{background:var(--card2);color:var(--tx);margin-top:8px}
+.tp{color:var(--gold);font-weight:700;font-size:13px}
+.lgo{position:relative;flex:0 0 auto;width:var(--s);height:var(--s);border-radius:50%;display:inline-grid;place-items:center;color:#fff;overflow:hidden;vertical-align:middle}
+.lgo em{font-style:normal;font-weight:800;color:#fff;font-size:calc(var(--s)*.38)}
+.lgo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.lgo.ok{background:none!important;overflow:visible}.lgo.ok em{display:none}
+.av2{display:grid;place-items:center;margin:0 auto 8px}
+.tn{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rk{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#34d399,#22d3ee);color:#04211d;font-weight:800;font-size:13px}
+.tms .why{display:block;white-space:normal;font-size:12px;color:var(--mut);margin-top:4px}
+.cfg{position:fixed;inset:0;z-index:40;background:#000c;display:none;align-items:center;padding:20px}.cfg.on{display:flex}
+.cfg>div{width:100%;max-width:420px;margin:auto;padding:20px;border-radius:18px;background:var(--card);border:1px solid var(--gold2)}
+.cfg h2{margin:0 0 8px}.cfg p{color:var(--mut);font-size:13px}.cfg a{color:var(--gold)}
+.cfg input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);margin:8px 0 12px}
+.btn{width:100%;padding:13px;border:0;border-radius:12px;font-weight:800;background:linear-gradient(135deg,#34d399,#22d3ee);color:#04211d}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Goal<b>Lab</b></h1><button class="ib" id="gear" aria-label="Setări">⚙️</button></div>
+  <input class="search" id="q" type="search" placeholder="Caută echipă sau competiție…">
+  <div class="nav" id="nav"><button data-v="m" class="on">Meciuri</button><button data-v="p">Pontul zilei</button><button data-v="h">Istoric</button></div>
+  <div class="days" id="days"></div>
+</header>
+<div class="days lgs" id="lgs"></div>
+<main id="list"></main>
+<section id="sheet"></section>
+<div class="cfg" id="cfg"><div>
+  <h2>Cheie API</h2>
+  <p>Introdu cheia gratuită de la <a href="https://sports.bzzoiro.com/register/" target="_blank" rel="noopener">sports.bzzoiro.com</a>. Se salvează doar în telefonul tău.</p>
+  <input id="key" placeholder="Token API" autocomplete="off" autocapitalize="off">
+  <div class="tg" id="tg"><button data-t="albastru">Albastru</button><button data-t="verde">Verde</button><button data-t="mov">Mov</button><button data-t="luminos">Luminos</button></div>
+  <button class="btn" id="save">Salvează</button>
+  <button class="btn b2" id="dgb">Diagnostic API</button><pre class="dg" id="dg"></pre>
+</div></div>
+
+<script>
+const API='https://sports.bzzoiro.com/api/v2',$=s=>document.querySelector(s);
+let KEY=localStorage.getItem('bsd_key')||'',DAY=0,ALL=[],S=null,LG=[],LGM={},LF='';
+const cache=new Map();
+const IMG='https://sports.bzzoiro.com/img/';
+function logo(id,name,sz,t='team'){
+  const n=String(name||'?'),bg=`background:${color(n)}`,ini=esc(n.trim().slice(0,2).toUpperCase());
+  return `<span class="lgo" style="--s:${sz}px;${bg}"><em>${ini}</em>${id==null?'':`<img src="${IMG}${t}/${id}/?bg=transparent" alt="" loading="lazy" decoding="async" onload="if(this.naturalWidth<=1)this.remove();else this.parentNode.classList.add('ok')">`}</span>`}
+const lsGet=k=>{try{const v=localStorage.getItem(k);return v==null?undefined:JSON.parse(v)}catch(e){}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let VIEW='m',FAV=lsGet('bsd_fav')||[],TIPS=null;
+document.documentElement.dataset.theme=lsGet('bsd_th')||'albastru';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=v=>{v=parseFloat(v);return isNaN(v)?null:v};
+const avg=a=>{a=a.filter(v=>v!=null&&!isNaN(v));return a.length?a.reduce((s,v)=>s+v,0)/a.length:null};
+const pct=(a,f)=>{a=a.map(f).filter(v=>v!=null);return a.length?100*a.filter(Boolean).length/a.length:null};
+const f1=(v,d=2)=>v==null?'—':v.toFixed(d), fp=v=>v==null?'—':v.toFixed(0)+'%';
+
+async function api(path){
+  if(cache.has(path))return cache.get(path);
+  const r=await fetch(API+path,{headers:{Authorization:'Token '+KEY}});
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}
+  const j=await r.json();cache.set(path,j);return j;
+}
+const list=j=>Array.isArray(j)?j:(j&&j.results)||[];
+const nm=x=>x==null?'':typeof x==='object'?(x.name||x.short_name||''):String(x);
+const side=(e,s)=>e[s+'_team_id']??(e[s+'_team']&&e[s+'_team'].id)??e[s+'_id'];
+function htOf(e,s){
+  for(const k in e){if(new RegExp('^'+s+'.*(ht|half)','i').test(k)&&typeof e[k]==='number')return e[k]}
+  const o=e.half_time_score||e.halftime||e.ht_score;if(o&&typeof o==='object'&&typeof o[s]==='number')return o[s];
+  return null;
+}
+function norm(e){const lid=e.league_id??(e.league&&e.league.id);return{lid,hx:e.has_xg,neu:e.is_neutral_ground,der:e.is_local_derby,tr:num(e.travel_distance_km),hct:e.home_coach&&e.home_coach.tactical_profile,act:e.away_coach&&e.away_coach.tactical_profile,id:e.id,date:e.event_date,status:e.status,home:nm(e.home_team??e.home),away:nm(e.away_team??e.away),
+  hid:side(e,'home'),aid:side(e,'away'),hs:e.home_score,as:e.away_score,hht:htOf(e,'home'),aht:htOf(e,'away'),
+  league:LGM[lid]||nm(e.league??e.league_name)||'Alte competiții',sid:e.season_id??(e.season&&e.season.id)}}
+const fmtT=d=>new Date(d).toLocaleTimeString('ro',{hour:'2-digit',minute:'2-digit'});
+const ymd=d=>d.toLocaleDateString('sv');
+const color=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 45% 32%)`};
+
+/* ---------- Lista de meciuri ---------- */
+function buildDays(){
+  const w=['Dum','Lun','Mar','Mie','Joi','Vin','Sâm'];let h='';
+  for(let i=-1;i<=6;i++){const d=new Date();d.setDate(d.getDate()+i);
+    h+=`<button class="day ${i===DAY?'on':''}" data-i="${i}">${i===0?'Azi':w[d.getDay()]}<b>${d.getDate()}</b></button>`}
+  $('#days').innerHTML=h;
+}
+$('#days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;DAY=+b.dataset.i;buildDays();load()};
+async function loadLeagues(){
+  try{let out=[],url='/leagues/?limit=200';
+    for(let i=0;i<10&&url;i++){const j=await api(url);out=out.concat(list(j));url=j.next?j.next.replace(API,''):null}
+    LG=out.map(l=>{const c=nm(l.country);return{id:l.id,label:c&&!String(l.name).includes(c)?`${c} · ${l.name}`:String(l.name)}});
+    LGM={};LG.forEach(l=>LGM[l.id]=l.label);
+  }catch(e){}
+}
+function chips(){
+  const cnt={};ALL.forEach(m=>cnt[m.league]=(cnt[m.league]||0)+1);
+  const names=[...new Set([...LG.map(l=>l.label),...Object.keys(cnt)])].sort((a,b)=>(cnt[b]||0)-(cnt[a]||0)||a.localeCompare(b));
+  $('#lgs').innerHTML=`<button class="lc ${!LF?'on':''}" data-l="">Toate<b>${ALL.length}</b></button><button class="lc ${LF==='★'?'on':''}" data-l="★">★ Favorite<b>${ALL.filter(m=>FAV.includes(m.id)).length}</b></button>`+names.map(n=>`<button class="lc ${LF===n?'on':''} ${cnt[n]?'':'z'}" data-l="${esc(n)}">${esc(n)}<b>${cnt[n]||0}</b></button>`).join('');
+}
+$('#lgs').onclick=e=>{const b=e.target.closest('.lc');if(!b)return;LF=b.dataset.l;render()};
+async function load(silent){
+  if(!silent)$('#list').innerHTML='<div class="sk"></div>'.repeat(6);else for(const k of [...cache.keys()])if(k.startsWith('/events/?')&&!k.includes('team_id'))cache.delete(k);
+  if(!KEY){$('#cfg').classList.add('on');return}
+  const d=new Date();d.setDate(d.getDate()+DAY);const s=ymd(d);
+  try{
+    if(!LG.length)await loadLeagues();
+    let out=[],url=`/events/?date_from=${s}&date_to=${s}&limit=200`;
+    for(let i=0;i<15&&url;i++){const j=await api(url);out=out.concat(list(j));
+      url=j.next?j.next.replace(API,''):null}
+    ALL=out.map(norm).filter(m=>ymd(new Date(m.date))===s).sort((a,b)=>new Date(a.date)-new Date(b.date));
+    TIPS=null;render();
+  }catch(e){
+    if(silent)return;
+    if(e.status===401){$('#cfg').classList.add('on');$('#list').innerHTML='<div class="err">Cheie API invalidă.</div>'}
+    else $('#list').innerHTML=`<div class="err">Nu s-au putut încărca datele (${esc(e.message)}).<br>${e.status===429?'Prea multe cereri, încearcă peste un minut.':'Verifică internetul sau cheia API.'}</div>`;
+  }
+}
+function draw(){
+  const q=$('#q').value.trim().toLowerCase();
+  chips();
+  const arr=ALL.filter(m=>(!LF||(LF==='★'?FAV.includes(m.id):m.league===LF))&&(!q||(m.home+m.away+m.league).toLowerCase().includes(q)));
+  if(!arr.length){$('#list').innerHTML=`<div class="empty">${LF?'Niciun meci în '+esc(LF)+' în această zi.':'Niciun meci găsit pentru această zi.'}</div>`;return}
+  const g={};arr.forEach(m=>(g[m.league]=g[m.league]||[]).push(m));
+  $('#list').innerHTML=Object.entries(g).map(([l,ms])=>`<div class="lg">${logo(ms[0].lid,l,18,'league')}${esc(l)}</div>`+ms.map(m=>{
+    const lv=m.status==='live',fin=m.status==='finished',has=m.hs!=null&&m.as!=null;
+    return `<div class="m" data-id="${m.id}"><div class="tm">${lv?'<span class="live">LIVE</span>':fin?'FT':fmtT(m.date)}</div>
+    <div class="tms"><div><span class="tn">${logo(m.hid,m.home,22)}${esc(m.home)}</span><span class="sc">${has?m.hs:''}</span></div><div><span class="tn">${logo(m.aid,m.away,22)}${esc(m.away)}</span><span class="sc">${has?m.as:''}</span></div></div>
+    <span class="st ${FAV.includes(m.id)?'on':''}" data-s="${m.id}">${FAV.includes(m.id)?'★':'☆'}</span></div>`}).join('')).join('');
+}
+$('#list').onclick=e=>{const st=e.target.closest('.st');if(st){const id=+st.dataset.s;FAV=FAV.includes(id)?FAV.filter(x=>x!==id):[...FAV,id];lsSet('bsd_fav',FAV);draw();return}const b=e.target.closest('.m');if(!b)return;openMatch(ALL.find(m=>m.id==b.dataset.id))};
+$('#q').oninput=()=>VIEW==='m'&&draw();
+$('#gear').onclick=()=>{$('#key').value=KEY;$('#cfg').classList.add('on')};
+$('#save').onclick=()=>{KEY=$('#key').value.trim();localStorage.setItem('bsd_key',KEY);cache.clear();$('#cfg').classList.remove('on');load()};
+
+/* ---------- Calcule ---------- */
+function rec(e,t){
+  const h=e.hid==t,gf=h?e.hs:e.as,ga=h?e.as:e.hs;if(gf==null||ga==null)return null;
+  return{oid:h?e.aid:e.hid,hx:e.hx,id:e.id,sid:e.sid,date:e.date,h,gf,ga,htf:h?e.hht:e.aht,hta:h?e.aht:e.hht,res:gf>ga?'V':gf<ga?'Î':'E',opp:h?e.away:e.home,x:null}
+}
+function agg(rs){
+  const xs=rs.filter(r=>r.x);
+  return{n:rs.length,gf:rs.reduce((s,r)=>s+r.gf,0),ga:rs.reduce((s,r)=>s+r.ga,0),
+   gfa:avg(rs.map(r=>r.gf)),gaa:avg(rs.map(r=>r.ga)),xn:xs.length,xgf:avg(xs.map(r=>r.x.f)),xga:avg(xs.map(r=>r.x.a)),
+   o05ht:pct(rs,r=>r.htf==null?null:r.htf+r.hta>0),o05st:pct(rs,r=>r.htf==null?null:r.gf+r.ga-r.htf-r.hta>0),
+   o15:pct(rs,r=>r.gf+r.ga>1),o25:pct(rs,r=>r.gf+r.ga>2),btts:pct(rs,r=>r.gf>0&&r.ga>0),
+   cs:pct(rs,r=>r.ga===0),fts:pct(rs,r=>r.gf===0),win:pct(rs,r=>r.gf>r.ga),
+   poss:avg(xs.map(r=>r.x.p)),sot:avg(xs.map(r=>r.x.sot)),cor:avg(xs.map(r=>r.x.cor))}
+}
+async function enrich(rs,max,tick){
+  const todo=rs.filter(r=>!r.x&&!r.tried&&r.hx!==false).slice(0,max);let i=0;
+  await Promise.all([0,1,2,3].map(async()=>{while(i<todo.length){const r=todo[i++];r.tried=1;const cv=lsGet('bsd_x'+r.id);if(cv!==undefined){r.x=cv||null;tick&&tick();continue}
+    try{const j=await api(`/events/${r.id}/stats/`),s=j.stats||{},a=s[r.h?'home':'away']||{},b=s[r.h?'away':'home']||{};
+      const xg=o=>num(o.xg&&typeof o.xg==='object'?o.xg.actual:o.xg)??num(o.expected_goals);
+      let f=xg(a),c=xg(b);const xe=j.xg_estimated;if((f==null||c==null)&&xe&&typeof xe==='object'){f=num(xe[r.h?'home':'away']);c=num(xe[r.h?'away':'home'])}if(f!=null&&c!=null)r.x={f,a:c,p:num(a.ball_possession),sot:num(a.shots_on_target),cor:num(a.corner_kicks)};
+      lsSet('bsd_x'+r.id,r.x||0);
+    }catch(e){}tick&&tick()}}));
+}
+const fact=n=>n<2?1:n*fact(n-1);
+const pois=(l,k)=>Math.exp(-l)*Math.pow(l,k)/fact(k);
+function wv(rs,f,d){let n=0,t=0,w=1;for(const r of rs){const v=f(r);if(v!=null){t+=w*v;n+=w}w*=d}return n?t/n:null}
+const gv=(r,k)=>r.x?.6*(k?r.x.a:r.x.f)+.4*(k?r.ga:r.gf):(k?r.ga:r.gf);
+function strength(rs,hm,k){
+  const a=wv(rs.slice(0,5),r=>gv(r,k),.85),b=wv(rs,r=>gv(r,k),.94),v=rs.filter(r=>r.h===hm),c=v.length>=3?wv(v,r=>gv(r,k),.94):null;
+  const p=[[a,.3],[b,.45],[c,.25]].filter(x=>x[0]!=null),w=p.reduce((t,x)=>t+x[1],0);
+  return w?p.reduce((t,x)=>t+x[0]*x[1],0)/w:null}
+function model(S,m,odds){
+  const H=S.hs.length>=5?S.hs:S.hr,A=S.as.length>=5?S.as:S.ar;
+  const ah=strength(H,true,0),dh=strength(H,true,1),aa=strength(A,false,0),da=strength(A,false,1);
+  if([ah,dh,aa,da].some(v=>v==null))return null;
+  const ctx=[],days=r=>r[0]&&Math.round((new Date(m.date)-new Date(r[0].date))/864e5);
+  let fh=1,fa=1,hm=1.07,am=.93;const rh=days(S.hr),ra=days(S.ar);
+  if(rh!=null&&rh<=3){fh*=.96;ctx.push(`${m.home}: doar ${rh} zile de odihnă (−4% atac)`)}
+  if(ra!=null&&ra<=3){fa*=.96;ctx.push(`${m.away}: doar ${ra} zile de odihnă (−4% atac)`)}
+  const tp=(t,n)=>t==='attacking'?(ctx.push(`${n}: antrenor cu stil ofensiv (+3% atac)`),1.03):t==='defensive'?(ctx.push(`${n}: antrenor cu stil defensiv (−3% atac)`),.97):1;
+  fh*=tp(m.hct,m.home);fa*=tp(m.act,m.away);
+  if(m.neu){hm=1;am=1;ctx.push('Teren neutru: fără avantajul gazdelor')}
+  if(m.tr>1500){fa*=.97;ctx.push(`Deplasare lungă (${Math.round(m.tr)} km, −3% atac oaspeți)`)}
+  if(m.der){fh*=.97;fa*=.97;ctx.push('Derby local: meci tensionat, de obicei cu mai puține goluri')}
+  const lh=Math.min(3.5,Math.max(.3,(ah+da)/2*hm*fh)),la=Math.min(3.5,Math.max(.3,(aa+dh)/2*am*fa)),rho=-.08;
+  const tau=(i,j)=>i===0&&j===0?1-lh*la*rho:i===0&&j===1?1+lh*rho:i===1&&j===0?1+la*rho:i===1&&j===1?1-rho:1;
+  let p1=0,px=0,p2=0,o15=0,o25=0,o35=0,bt=0,sc=[];
+  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const p=pois(lh,i)*pois(la,j)*tau(i,j);
+    i>j?p1+=p:i<j?p2+=p:px+=p;if(i+j>1)o15+=p;if(i+j>2)o25+=p;if(i+j>3)o35+=p;if(i&&j)bt+=p;sc.push([i+'-'+j,p])}
+  const t=p1+px+p2,R={lh,la,ctx,p1:p1/t,px:px/t,p2:p2/t,o15:o15/t,o25:o25/t,o35:o35/t,bt:bt/t,sc:sc.map(([k,p])=>[k,p/t]).sort((a,b)=>b[1]-a[1]).slice(0,3)};
+  R.raw={p1:R.p1,px:R.px,p2:R.p2,o25:R.o25,bt:R.bt};
+  const K=odds&&odds.home_win?mkt(odds):null;
+  if(K){const b=(x,y)=>y==null?x:.5*x+.5*y,q1=b(R.p1,K['1']),qx=b(R.px,K.X),q2=b(R.p2,K['2']),z=q1+qx+q2;
+    R.p1=q1/z;R.px=qx/z;R.p2=q2/z;const n25=b(R.o25,K.O25),d=n25-R.o25;
+    R.o15=Math.min(.99,R.o15+d*.5);R.o35=Math.max(.01,Math.min(n25,R.o35+d*.6));R.o25=n25;R.bt=b(R.bt,K.GG);R.mk=true}
+  return R
+}
+async function tRecs(m,id){
+  const j=await api(`/events/?team_id=${id}&status=finished&limit=100`).catch(()=>null);
+  const rs=list(j).map(norm).sort((a,b)=>new Date(b.date)-new Date(a.date)).filter(e=>e.id!==m.id&&new Date(e.date)<new Date(m.date)).map(e=>rec(e,id)).filter(Boolean);
+  rs.forEach(r=>{const c=lsGet('bsd_x'+r.id);if(c)r.x=c});return rs}
+const seasOf=(m,rs)=>{let s=rs.filter(r=>m.sid&&r.sid==m.sid);if(s.length<5)s=rs.filter(r=>new Date(m.date)-new Date(r.date)<300*864e5);return s};
+let STAND_OK=null;
+async function calcTable(m){
+  let out=[],url=`/events/?league_id=${m.lid}${m.sid?'&season_id='+m.sid:''}&status=finished&limit=200`;
+  try{for(let i=0;i<6&&url;i++){const j=await api(url);out=out.concat(list(j));url=j.next?j.next.replace(API,''):null}}catch(e){return null}
+  const T={};
+  out.map(norm).filter(e=>e.lid==m.lid&&(!m.sid||e.sid==m.sid)&&e.hs!=null&&e.as!=null&&e.id!==m.id&&new Date(e.date)<new Date(m.date)).forEach(e=>{
+    for(const [id,n,gf,ga] of [[e.hid,e.home,e.hs,e.as],[e.aid,e.away,e.as,e.hs]]){const t=T[id]=T[id]||{tid:id,name:n,pts:0,gd:0,gf:0};t.pts+=gf>ga?3:gf===ga?1:0;t.gd+=gf-ga;t.gf+=gf}});
+  const r=Object.values(T).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf);
+  return r.length?r.map((t,i)=>({...t,pos:i+1})):null}
+async function getStand(m){
+  if(!m.lid)return null;
+  if(m.status!=='finished'){
+    try{const j=await api(`/leagues/${m.lid}/standings/`);let rows=[];
+      const take=g=>Array.isArray(g)?g:(g&&(g.table||g.standings||g.rows||g.teams||g.items))||[];
+      const gs=j.groups;(Array.isArray(gs)?gs:Object.values(gs||{})).forEach(g=>{rows=rows.concat(take(g))});
+      rows=rows.map(r=>({tid:r.team_id??(r.team&&r.team.id)??r.id,name:nm(r.team??r.team_name??r.name),pos:r.position??r.rank??r.pos??r.place,pts:r.points??r.pts})).filter(r=>r.pos!=null&&(r.tid!=null||r.name));
+      if(rows.length)return rows}catch(e){}
+  }
+  return calcTable(m)}
+function mkt(o){const n=(...a)=>{if(a.some(x=>!x))return[];const t=a.reduce((s,x)=>s+1/x,0);return a.map(x=>1/x/t)};
+  const t=n(o.home_win,o.draw,o.away_win),u=n(o.over_25_goals,o.under_25_goals),g=n(o.btts_yes,o.btts_no);return{'1':t[0],X:t[1],'2':t[2],O25:u[0],GG:g[0]}}
+function pick(M,od,m){
+  const o=od||{},dc=(a,b)=>a&&b?1/(1/a+1/b):null;
+  const C=[['1',`Victorie ${m.home}`,M.p1,o.home_win],['2',`Victorie ${m.away}`,M.p2,o.away_win],
+   ['1X',`${m.home} sau egal (1X)`,M.p1+M.px,dc(o.home_win,o.draw)],['X2',`${m.away} sau egal (X2)`,M.p2+M.px,dc(o.away_win,o.draw)],
+   ['O15','Peste 1.5 goluri',M.o15,o.over_15_goals],['O25','Peste 2.5 goluri',M.o25,o.over_25_goals],
+   ['U25','Sub 2.5 goluri',1-M.o25,o.under_25_goals],['U35','Sub 3.5 goluri',1-M.o35,o.under_35_goals],
+   ['GG','Ambele marchează',M.bt,o.btts_yes],['NG','Ambele nu marchează',1-M.bt,o.btts_no]]
+   .map(([k,n,p,q])=>{const real=q!=null;const odd=real?q:1/(p*1.07);return{k,n,p,odd,real,der:real&&(k==='1X'||k==='X2')}})
+   .filter(c=>c.odd>=1.3&&c.odd<=2&&c.p>=.5);
+  const good=C.filter(c=>c.p*c.odd>=.98).sort((a,b)=>b.p-a.p);
+  return good[0]||C.sort((a,b)=>b.p*b.odd-a.p*a.odd)[0]||null;
+}
+
+/* ---------- Detaliu meci ---------- */
+function mk(m){S=null;
+  $('#sheet').innerHTML=`<div class="bar"><button class="ib" id="back">←</button><span>${esc(m.league)}</span></div><div style="padding:14px">${'<div class="sk" style="height:110px"></div>'.repeat(4)}</div>`;
+  $('#sheet').classList.add('open');$('#back').onclick=()=>{$('#sheet').classList.remove('open');S=null};
+}
+async function openMatch(m){
+  mk(m);const cur=S={m,hr:[],ar:[],hs:[],as:[],tab:'5',od:null,h2h:null,st:null};
+  const get=p=>api(p).catch(()=>null);
+  const [hr,ar,od,h2h,st,av]=await Promise.all([tRecs(m,m.hid),tRecs(m,m.aid),get(`/events/${m.id}/odds/`),get(`/events/${m.id}/h2h/`),getStand(m),get(`/events/${m.id}/availability/`)]);
+  if(S!==cur)return;
+  const seas=rs=>seasOf(m,rs);
+  Object.assign(cur,{hr,ar,hs:seas(hr),as:seas(ar),od:od&&od.odds,h2h,st,av});
+  paint();
+  const tick=(()=>{let t;return()=>{clearTimeout(t);t=setTimeout(()=>S===cur&&paint(),250)}})();
+  await Promise.all([enrich(hr,5,tick),enrich(ar,5,tick)]);paint();
+  await Promise.all([enrich(cur.hs,24,tick),enrich(cur.as,24,tick)]);paint();
+}
+const cmp=(l,a,b,fmt,hi=1)=>{const x=a,y=b;const w=x!=null&&y!=null&&x!==y?(x>y)===(hi>0)?0:1:-1;
+  return `<div class="row"><div class="pill ${w===0?'w':''}">${fmt(a)}</div><div class="l">${l}</div><div class="pill ${w===1?'w':''}">${fmt(b)}</div></div>`};
+function paint(){
+  if(!S)return;const{m,tab}=S,scr=$('#sheet').scrollTop,fin=m.status==='finished';
+  const A=agg(tab==='5'?S.hr.slice(0,5):S.hs),B=agg(tab==='5'?S.ar.slice(0,5):S.as),od=S.od||{};
+  const M=model(S,m,S.od),P=M&&pick(M,S.od,m);if(P&&!fin)saveHist(m,P);const loc=(n,id)=>{const r=S.st&&S.st.find(x=>x.tid==id||x.name===n);return r?`<div class="loc">LOC ${r.pos}${r.pts!=null?' · '+r.pts+' p':''}</div>`:''};const av=(n,id)=>`<div class="av2">${logo(id,n,64)}</div>`;
+  let h=`<div class="bar"><button class="ib" id="back">←</button><span>${esc(m.league)}</span></div>
+  <div class="hero"><div class="hr"><div class="tmb">${loc(m.home,m.hid)}${av(m.home,m.hid)}${esc(m.home)}</div><div class="vs">VS</div><div class="tmb">${loc(m.away,m.aid)}${av(m.away,m.aid)}${esc(m.away)}</div></div>
+  <div class="ko">${new Date(m.date).toLocaleDateString('ro',{weekday:'long',day:'numeric',month:'long'})} · ${fmtT(m.date)}${m.hs!=null?` · <b style="color:var(--gold)">${m.hs}-${m.as}</b>`:''}</div>
+  ${od.home_win?`<div class="olab">${fin?'Cote de închidere · 1X2':'Cote pre-meci · 1X2'}</div><div class="od"><div>1<b>${f1(od.home_win)}</b></div><div>X<b>${f1(od.draw)}</b></div><div>2<b>${f1(od.away_win)}</b></div></div>`:'<div class="note">Cote indisponibile pentru acest meci.</div>'}</div>
+  <div class="tabs"><button data-t="5" class="${tab==='5'?'on':''}">Ultimele 5</button><button data-t="s" class="${tab==='s'?'on':''}">Sezon (${A.n}/${B.n})</button></div>`;
+  if(!A.n&&!B.n)h+='<div class="sec"><div class="empty">Nu există meciuri anterioare pentru aceste echipe.</div></div>';
+  else{
+  h+=`<div class="sec"><h3>Statistici comparate</h3>
+  <div class="nm"><span>${esc(m.home)}</span><span>${esc(m.away)}</span></div>
+  ${cmp('Goluri marcate',A.gf,B.gf,v=>v??'—')}${cmp('Medie goluri',A.gfa,B.gfa,f1)}${cmp('Goluri primite',A.ga,B.ga,v=>v??'—',-1)}${cmp('Medie primite',A.gaa,B.gaa,f1,-1)}
+  ${cmp('xG / meci',A.xgf,B.xgf,f1)}${cmp('xGA / meci',A.xga,B.xga,f1,-1)}
+  ${cmp('Victorii',A.win,B.win,fp)}${cmp('Over 0.5 HT',A.o05ht,B.o05ht,fp)}${cmp('Over 0.5 ST',A.o05st,B.o05st,fp)}
+  ${cmp('Over 1.5',A.o15,B.o15,fp)}${cmp('Over 2.5',A.o25,B.o25,fp)}${cmp('Both Score',A.btts,B.btts,fp)}
+  ${cmp('Fără gol primit',A.cs,B.cs,fp)}${cmp('Fără gol marcat',A.fts,B.fts,fp,-1)}
+  ${cmp('Posesie',A.poss,B.poss,v=>v==null?'—':v.toFixed(0)+'%')}${cmp('Șuturi pe poartă',A.sot,B.sot,f1)}${cmp('Cornere',A.cor,B.cor,f1)}
+  <div class="note">xG calculat din ${A.xn}/${A.n} meciuri (${esc(m.home)}) și ${B.xn}/${B.n} (${esc(m.away)})${S.hs.some(r=>!r.x&&!r.tried)&&tab==='s'?' · se încarcă încă…':''}. „—” = date indisponibile.</div></div>`;
+  const sm=rs=>{const c={V:0,E:0,'Î':0};rs.slice(0,5).forEach(r=>c[r.res]++);return `${c.V}V · ${c.E}E · ${c['Î']}Î`};
+  const dt=d=>new Date(d).toLocaleDateString('ro',{day:'2-digit',month:'2-digit'});
+  const fr=rs=>rs.slice(0,5).map(r=>`<div class="fr"><div class="ch ${r.res}">${r.res}</div><div class="fo"><b class="tn">${logo(r.oid,r.opp,18)}${esc(r.opp)}</b><i>${dt(r.date)} · <u class="${r.h?'ac':'dp'}">${r.h?'ACASĂ':'DEPLASARE'}</u></i></div><div class="fs"><b>${r.gf} - ${r.ga}</b><i>${r.x?`xG ${r.x.f.toFixed(1)} - ${r.x.a.toFixed(1)}`:'xG —'}</i></div></div>`).join('')||'<div class="note">Fără meciuri.</div>';
+  const blk=(n,rs)=>`<div class="tb"><div class="th"><b>${esc(n)}</b><span>${sm(rs)}</span></div>${fr(rs)}</div>`;
+  h+=`<div class="sec"><h3>Formă · ultimele 5 meciuri</h3>${blk(m.home,S.hr)}${blk(m.away,S.ar)}<div class="note">V victorie · E egal · Î înfrângere. Scorul și xG sunt din perspectiva echipei (marcate - primite). ACASĂ = pe teren propriu, DEPLASARE = pe terenul adversarului.</div></div>`;
+  const HH=agg(S.hs.filter(r=>r.h)),AA=agg(S.as.filter(r=>!r.h));
+  h+=`<div class="sec"><h3>Acasă / Deplasare (sezon)</h3><div class="nm"><span>${esc(m.home)} acasă (${HH.n})</span><span>${esc(m.away)} deplasare (${AA.n})</span></div>
+  ${cmp('Victorii',HH.win,AA.win,fp)}${cmp('Marcate',HH.gfa,AA.gfa,f1)}${cmp('Primite',HH.gaa,AA.gaa,f1,-1)}${cmp('Over 2.5',HH.o25,AA.o25,fp)}${cmp('Both Score',HH.btts,AA.btts,fp)}</div>`;}
+  if(S.od)h+=`<div class="sec"><h3>${fin?'Cote de închidere':'Cote pre-meci'} · piață</h3><div class="mk">${OD.filter(([,k])=>od[k]!=null).map(([n,k])=>`<div>${n}<b>${f1(od[k])}</b></div>`).join('')}</div><div class="note">Cote consens ale caselor de pariuri${fin?' (ultimele cotate înainte de meci)':''}.</div></div>`;
+  const H=S.h2h;
+  if(H&&H.total_matches)h+=`<div class="sec"><h3>Meciuri directe</h3>
+  <div class="row"><div class="pill">${H.home_wins}</div><div class="l">Victorii</div><div class="pill">${H.away_wins}</div></div>
+  <div class="note" style="text-align:center">${H.total_matches} meciuri · ${H.draws} egaluri · medie ${f1(num(H.avg_total_goals),1)} goluri</div>
+  ${(H.recent_matches||[]).slice(0,5).map(r=>`<div class="mini"><span>${esc(r.home)} – ${esc(r.away)}</span><b>${r.home_score??'?'}-${r.away_score??'?'}</b></div>`).join('')}</div>`;
+  if(M){
+    h+=`<div class="sec"><h3>Context din teren</h3>${S.av&&S.av.lineup_status?`<div class="mini"><span>Formații</span><b>${esc(S.av.lineup_status)}</b></div>`:''}${M.ctx.map(c=>`<div class="mini"><span>${esc(c)}</span></div>`).join('')||'<div class="note">Niciun factor special identificat.</div>'}<div class="note">Cotele de piață includ deja absențe, formații și știri, de aceea sunt combinate 50/50 cu modelul statistic.</div></div>`;
+    const bar=(t,p)=>`<div class="pb"><div class="t"><span>${t}</span><b>${(p*100).toFixed(0)}%</b></div><div class="tr"><div style="width:${p*100}%"></div></div></div>`;
+    h+=`<div class="sec"><h3>${M.mk?'Probabilități (model + piață)':'Probabilități model'}</h3><div class="note" style="margin:0 0 8px">xG așteptat: <b style="color:var(--gold)">${M.lh.toFixed(2)}</b> – <b style="color:var(--gold)">${M.la.toFixed(2)}</b> (Poisson + context + cote)</div>
+    ${bar('1 · '+esc(m.home),M.p1)}${bar('X · Egal',M.px)}${bar('2 · '+esc(m.away),M.p2)}${bar('Over 1.5',M.o15)}${bar('Over 2.5',M.o25)}${bar('Over 3.5',M.o35)}${bar('Both Score',M.bt)}
+    <div class="note">Scoruri probabile: ${M.sc.map(([s,p])=>`<b>${s}</b> (${(p*100).toFixed(0)}%)`).join(' · ')}</div></div>`;
+    if(S.od){const K=mkt(od),rw=[['1 · '+m.home,'1',M.raw.p1],['X · Egal','X',M.raw.px],['2 · '+m.away,'2',M.raw.p2],['Over 2.5','O25',M.raw.o25],['Ambele marchează','GG',M.raw.bt]].filter(r=>K[r[1]]!=null);
+      if(rw.length)h+=`<div class="sec"><h3>Model vs piață</h3><div class="vs3 hd"><span></span><span>Model</span><span>Piață</span><span>Dif.</span></div>${rw.map(([n,k,p])=>{const d=(p-K[k])*100;return `<div class="vs3"><span>${esc(n)}</span><b>${(p*100).toFixed(0)}%</b><b>${(K[k]*100).toFixed(0)}%</b><b class="${d>=0?'up':'dn'}">${d>=0?'+':''}${d.toFixed(0)}</b></div>`}).join('')}<div class="note">Piața = probabilitate din cote, fără marjă. Diferență pozitivă = modelul vede mai multe șanse decât cota (posibilă valoare).</div></div>`}
+    h+=P?`<div class="pick"><div class="k">Predicția GoalLab${fin?' · date de dinaintea meciului':''}</div><div class="big">${esc(P.n)}</div>
+    <span class="q">${P.odd.toFixed(2)}</span> <span class="note"> ${P.real?(P.der?'cotă calculată din 1X2':fin?'cotă de închidere':'cotă de piață'):'cotă estimată (fără cotă de piață)'} · probabilitate ${(P.p*100).toFixed(0)}% · încredere ${P.p>=.72?'ridicată':P.p>=.6?'medie':'scăzută'}</span>
+    ${fin&&m.hs!=null?`<div class="res ${won(P.k,m.hs,m.as)?'V':'Î'}">${won(P.k,m.hs,m.as)?'✓ Predicție corectă':'✗ Predicție greșită'} · rezultat ${m.hs}-${m.as}</div>`:''}<p>${opinion(M,P,m,S)}</p></div>`:`<div class="pick"><div class="k">Predicția GoalLab</div><div class="big">Fără pariu recomandat</div><p>Nicio piață nu are o probabilitate suficientă la o cotă între 1.30 și 2.00. ${opinion(M,null,m,S)}</p></div>`;
+  }else h+=`<div class="sec"><div class="note" style="text-align:center">Încă nu sunt destule date pentru o predicție (se încarcă xG sau echipele au prea puține meciuri).</div></div>`;
+  h+=`<p class="disc">Analiză statistică informativă, nu garanție de câștig. Joacă responsabil, 18+.</p>`;
+  $('#sheet').innerHTML=h;$('#sheet').scrollTop=scr;
+  $('#back').onclick=()=>{$('#sheet').classList.remove('open');S=null};
+  $('#sheet').querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;paint()});
+}
+const OD=[['1','home_win'],['X','draw'],['2','away_win'],['Over 1.5','over_15_goals'],['Over 2.5','over_25_goals'],['Over 3.5','over_35_goals'],['Under 1.5','under_15_goals'],['Under 2.5','under_25_goals'],['Under 3.5','under_35_goals'],['GG (da)','btts_yes'],['NG (nu)','btts_no']];
+function won(k,h,a){const t=h+a;return{'1':h>a,'2':a>h,'1X':h>=a,'X2':a>=h,O15:t>1,O25:t>2,U25:t<3,U35:t<4,GG:h>0&&a>0,NG:!(h>0&&a>0)}[k]}
+function opinion(M,P,m,S){
+  const fav=M.p1-M.p2>.12?m.home:M.p2-M.p1>.12?m.away:null,tot=M.lh+M.la,f=rs=>rs.slice(0,5).filter(r=>r.res==='V').length;
+  let t=`Modelul vede ${fav?esc(fav)+' ușor favorită':'un meci echilibrat'}, cu ~${tot.toFixed(1)} goluri așteptate (${M.lh.toFixed(2)}–${M.la.toFixed(2)} xG). `;
+  t+=`Formă recentă: ${esc(m.home)} ${f(S.hr)}/5 victorii, ${esc(m.away)} ${f(S.ar)}/5. `;
+  t+=tot>=2.8?'Profil ofensiv, cu șanse mari de goluri de ambele părți. ':tot<2.2?'Profil închis, cu puține goluri așteptate. ':'Număr de goluri moderat. ';
+  if(P)t+=`Piața aleasă (${esc(P.n)}) are cea mai bună combinație probabilitate–cotă în intervalul 1.30–2.00.`;
+  return t;
+}
+const histGet=()=>lsGet('bsd_hist')||[];
+function saveHist(m,P){
+  if(new Date(m.date)<=new Date())return;const h=histGet(),i=h.findIndex(x=>x.id===m.id);
+  const e={id:m.id,date:m.date,home:m.home,away:m.away,k:P.k,n:P.n,odd:P.odd,p:P.p};
+  if(i<0)h.unshift(e);else h[i]=Object.assign(h[i],e);lsSet('bsd_hist',h.slice(0,300))}
+async function drawHist(){
+  const h=histGet();
+  if(!h.length){$('#list').innerHTML='<div class="empty">Nu ai încă predicții salvate. Deschide meciuri viitoare sau folosește „Pontul zilei”; predicțiile se salvează automat aici.</div>';return}
+  $('#list').innerHTML='<div class="sk"></div>'.repeat(3);
+  let n=0;for(const e of h){if(e.res==null&&n<25&&new Date(e.date)<new Date(Date.now()-3*36e5)){n++;
+    try{const x=norm(await api(`/events/${e.id}/`));if(x.status==='finished'&&x.hs!=null){e.hs=x.hs;e.as=x.as;e.res=won(e.k,x.hs,x.as)?1:0}}catch(_){}}}
+  lsSet('bsd_hist',h);if(VIEW!=='h')return;
+  const d=h.filter(e=>e.res!=null),w=d.filter(e=>e.res===1).length,pr=d.reduce((t,e)=>t+(e.res?e.odd-1:-1),0);
+  $('#list').innerHTML=`<div class="sec"><h3>Istoric predicții</h3><div class="mk"><div>Decise<b>${d.length}</b></div><div>Reușită<b>${d.length?(100*w/d.length).toFixed(0)+'%':'—'}</b></div><div>Profit (1u)<b class="${pr>=0?'up':'dn'}">${pr>=0?'+':''}${pr.toFixed(2)}</b></div></div><div class="note">Profit simulat: miză 1 unitate pe fiecare predicție, la cota salvată.</div></div>
+  <div class="sec">${h.map(e=>`<div class="mini"><span>${esc(e.home)} – ${esc(e.away)}<br><i>${esc(e.n)} @ ${e.odd.toFixed(2)} · ${new Date(e.date).toLocaleDateString('ro',{day:'2-digit',month:'2-digit'})}</i></span><b class="${e.res==null?'':e.res?'up':'dn'}">${e.res==null?'în așteptare':(e.res?'✓ ':'✗ ')+e.hs+'-'+e.as}</b></div>`).join('')}<button class="btn b2" id="hclr">Șterge istoricul</button></div>`;
+  $('#hclr').onclick=()=>{lsSet('bsd_hist',[]);drawHist()}}
+function calc(x){const S2={hr:x.hr,ar:x.ar,hs:seasOf(x.m,x.hr),as:seasOf(x.m,x.ar)};
+  x.M=x.hr.length&&x.ar.length?model(S2,x.m,x.od):null;x.P=x.M&&pick(x.M,x.od,x.m)}
+const good=x=>x.P&&x.P.real&&x.P.p>=.6&&x.P.p*x.P.odd>=.97;
+const tscore=x=>x.P.p*(.85+.15*Math.min(1,(x.hr.length+x.ar.length)/16));
+async function drawTips(){
+  const src=ALL.filter(m=>m.status!=='finished'&&m.status!=='live'&&new Date(m.date)>new Date()&&(!LF||(LF==='★'?FAV.includes(m.id):m.league===LF))).slice(0,40);
+  if(!src.length){$('#list').innerHTML='<div class="empty">Nu sunt meciuri viitoare în filtrul curent.</div>';return}
+  const key=DAY+'|'+LF;if(!TIPS||TIPS.key!==key)TIPS={key,out:[],done:0,run:false,fin:false,msg:''};
+  const T=TIPS,show=()=>{if(VIEW!=='p'||TIPS!==T)return;
+    const o=T.out.filter(good).sort((a,b)=>tscore(b)-tscore(a)).slice(0,5);
+    const st=!T.fin?(T.msg||`Analizez… ${T.done}/${src.length} meciuri`):o.length?`Top ${o.length} din ${src.length} meciuri analizate. Cote 1.30–2.00, probabilitate ≥60%, combinate cu piața.`:'Nicio predicție nu trece filtrul de calitate (probabilitate ≥60%, cotă 1.30–2.00, fără valoare negativă). Azi e mai bine să nu pariezi.';
+    $('#list').innerHTML=`<div class="sec"><h3>Pontul zilei</h3><div class="note" style="margin:0">${st}</div></div>`+o.map((x,i)=>{const{m,P,M}=x;return `<div class="m" data-id="${m.id}"><div class="rk">${i+1}</div><div class="tms"><div><span class="tn">${logo(m.hid,m.home,20)}${esc(m.home)}</span></div><div><span class="tn">${logo(m.aid,m.away,20)}${esc(m.away)}</span></div><div class="tp"><span>${esc(P.n)}</span><span>${P.odd.toFixed(2)} · ${(P.p*100).toFixed(0)}%</span></div><div class="why">${fmtT(m.date)} · xG ${M.lh.toFixed(1)}–${M.la.toFixed(1)}${M.mk?' · confirmat de piață':''}${M.ctx[0]?' · '+esc(M.ctx[0]):''}</div></div><span style="color:var(--gold2)">›</span></div>`}).join('')};
+  show();if(T.run)return;T.run=true;let i=0;
+  await Promise.all([0,1,2].map(async()=>{while(i<src.length){const m=src[i++];
+    try{const [hr,ar,o]=await Promise.all([tRecs(m,m.hid),tRecs(m,m.aid),api(`/events/${m.id}/odds/`).catch(()=>null)]);
+      const x={m,hr,ar,od:o&&o.odds};calc(x);T.out.push(x)}catch(e){}
+    T.done++;show()}}));
+  T.msg='Rafinez cele mai bune cu datele xG…';show();
+  const top=T.out.filter(x=>x.P).sort((a,b)=>b.P.p-a.P.p).slice(0,8);let k=0;
+  await Promise.all([0,1].map(async()=>{while(k<top.length){const x=top[k++];
+    await Promise.all([enrich(x.hr,5),enrich(x.ar,5),enrich(seasOf(x.m,x.hr),10),enrich(seasOf(x.m,x.ar),10)]);calc(x);show()}}));
+  T.fin=true;T.out.filter(good).sort((a,b)=>tscore(b)-tscore(a)).slice(0,5).forEach(x=>saveHist(x.m,x.P));show()}
+function render(){
+  $('#lgs').style.display=VIEW==='h'?'none':'';if(VIEW!=='h')chips();
+  VIEW==='m'?draw():VIEW==='p'?drawTips():drawHist()}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;VIEW=b.dataset.v;document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));render()};
+document.querySelectorAll('#tg button').forEach(b=>{b.onclick=()=>{document.documentElement.dataset.theme=b.dataset.t;lsSet('bsd_th',b.dataset.t);mark()}});
+const mark=()=>document.querySelectorAll('#tg button').forEach(b=>b.classList.toggle('on',b.dataset.t===document.documentElement.dataset.theme));mark();
+$('#dgb').onclick=async()=>{const o=[];$('#dg').textContent='Se testează…';
+  const t=async(n,p)=>{try{const j=await api(p),a=list(j),x=a.length?a[0]:j;o.push(n+' OK → '+Object.keys(x||{}).join(', '));return x}catch(e){o.push(n+' EROARE '+e.message)}};
+  const ev=await t('events','/events/?status=finished&limit=1');await t('leagues','/leagues/?limit=1');
+  if(ev&&ev.id){await t('stats',`/events/${ev.id}/stats/`);await t('odds',`/events/${ev.id}/odds/`);await t('availability',`/events/${ev.id}/availability/`);await t('h2h',`/events/${ev.id}/h2h/`)}
+  if(ev){const sj=await t('standings','/leagues/'+ev.league_id+'/standings/');o.push('Clasament (exemplu): '+JSON.stringify(sj&&sj.groups).slice(0,600))}
+  $('#dg').textContent=o.join('\n')+'\n\nEveniment (exemplu): '+JSON.stringify(ev).slice(0,900)};
+setInterval(()=>{if(VIEW==='m'&&!S&&DAY===0&&ALL.some(m=>m.status==='live'))load(true)},60000);
+buildDays();load();
+</script>
+</body>
+</html>

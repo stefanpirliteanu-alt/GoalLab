@@ -137,7 +137,7 @@ function logo(id,name,sz,t='team'){
   return `<span class="lgo" style="--s:${sz}px;${bg}"><em>${ini}</em>${id==null?'':`<img src="${IMG}${t}/${id}/?bg=transparent" alt="" loading="lazy" decoding="async" onload="if(this.naturalWidth<=1)this.remove();else this.parentNode.classList.add('ok')">`}</span>`}
 const lsGet=k=>{try{const v=localStorage.getItem(k);return v==null?undefined:JSON.parse(v)}catch(e){}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let VIEW='m',FAV=lsGet('bsd_fav')||[],TIPS=null,TEST=null,OPT=null,PARAMS=lsGet('bsd_params')||{w:.85,dis:.15,minp:.6};
+let VIEW='m',FAV=lsGet('bsd_fav')||[],TIPS=null,TEST=null,OPT=null,PARAMS=lsGet('bsd_params2')||{w:1,dis:1,minp:.6};
 document.documentElement.dataset.theme=lsGet('bsd_th')||'albastru';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=v=>{v=parseFloat(v);return isNaN(v)?null:v};
@@ -247,6 +247,27 @@ async function enrich(rs,max,tick){
 }
 const fact=n=>n<2?1:n*fact(n-1);
 const pois=(l,k)=>Math.exp(-l)*Math.pow(l,k)/fact(k);
+function fitRt(E,now){
+  const wt=e=>Math.pow(.5,Math.max(0,(new Date(now)-new Date(e.date))/864e5)/90);
+  let sw=0,sg=0;for(const e of E){const w=wt(e);sw+=w;sg+=w*(e.hs+e.as)}
+  const mu=sg/(2*sw),att={},def={},cnt={};
+  for(const e of E)for(const i of [e.hid,e.aid]){att[i]=1;def[i]=1;cnt[i]=(cnt[i]||0)+1}
+  let h=1.25;const K=2*mu,ids=Object.keys(att);
+  for(let it=0;it<25;it++){
+    const na={},da={},nd={},dd={};ids.forEach(i=>{na[i]=K;da[i]=K;nd[i]=K;dd[i]=K});let hn=0,hd=0;
+    for(const e of E){const w=wt(e),H=e.hid,A=e.aid;
+      na[H]+=w*e.hs;da[H]+=w*mu*def[A]*h;na[A]+=w*e.as;da[A]+=w*mu*def[H];
+      nd[H]+=w*e.as;dd[H]+=w*mu*att[A];nd[A]+=w*e.hs;dd[A]+=w*mu*att[H]*h;hn+=w*e.hs;hd+=w*mu*att[H]*def[A]}
+    ids.forEach(i=>{att[i]=na[i]/da[i];def[i]=nd[i]/dd[i]});h=hn/hd;
+    const ma=ids.reduce((t,i)=>t+att[i],0)/ids.length,md=ids.reduce((t,i)=>t+def[i],0)/ids.length;ids.forEach(i=>{att[i]/=ma;def[i]/=md})}
+  return{mu,h,att,def,cnt}}
+function rtLam(rt,m){const a=rt.att[m.hid],b=rt.att[m.aid];if(a==null||b==null||rt.cnt[m.hid]<3||rt.cnt[m.aid]<3)return null;
+  return{lh:rt.mu*a*rt.def[m.aid]*(m.neu?1:rt.h),la:rt.mu*b*rt.def[m.hid]}}
+async function leagueRatings(m){
+  if(!m.lid)return null;let out=[],url=`/events/?league_id=${m.lid}${m.sid?'&season_id='+m.sid:''}&status=finished&limit=200`;
+  for(let i=0;i<8&&url;i++){const j=await api(url);out=out.concat(list(j));url=j.next?j.next.replace(API,''):null}
+  const E=out.map(norm).filter(e=>e.lid==m.lid&&(!m.sid||e.sid==m.sid)&&e.hs!=null&&e.as!=null&&e.id!==m.id&&e.hid!=null&&e.aid!=null&&new Date(e.date)<new Date(m.date));
+  return E.length<30?null:fitRt(E,m.date)}
 function wv(rs,f,d){let n=0,t=0,w=1;for(const r of rs){const v=f(r);if(v!=null){t+=w*v;n+=w}w*=d}return n?t/n:null}
 const gv=(r,k)=>r.x?.6*(k?r.x.a:r.x.f)+.4*(k?r.ga:r.gf):(k?r.ga:r.gf);
 function strength(rs,hm,k){
@@ -256,7 +277,7 @@ function strength(rs,hm,k){
 function model(S,m,odds,w=PARAMS.w){
   const H=S.hs.length>=5?S.hs:S.hr,A=S.as.length>=5?S.as:S.ar;
   const ah=strength(H,true,0),dh=strength(H,true,1),aa=strength(A,false,0),da=strength(A,false,1);
-  if([ah,dh,aa,da].some(v=>v==null))return null;
+  if(!(S.useRt&&S.rt)&&[ah,dh,aa,da].some(v=>v==null))return null;
   const ctx=[],days=r=>r[0]&&Math.round((new Date(m.date)-new Date(r[0].date))/864e5);
   let fh=1,fa=1,hm=1.07,am=.93;const rh=days(S.hr),ra=days(S.ar);
   if(rh!=null&&rh<=3){fh*=.96;ctx.push(`${m.home}: doar ${rh} zile de odihnă (−4% atac)`)}
@@ -266,7 +287,7 @@ function model(S,m,odds,w=PARAMS.w){
   if(m.neu){hm=1;am=1;ctx.push('Teren neutru: fără avantajul gazdelor')}
   if(m.tr>1500){fa*=.97;ctx.push(`Deplasare lungă (${Math.round(m.tr)} km, −3% atac oaspeți)`)}
   if(m.der){fh*=.97;fa*=.97;ctx.push('Derby local: meci tensionat, de obicei cu mai puține goluri')}
-  const lh=Math.min(3.5,Math.max(.3,(ah+da)/2*hm*fh)),la=Math.min(3.5,Math.max(.3,(aa+dh)/2*am*fa)),rho=-.08;
+  const RL=S.useRt&&S.rt?rtLam(S.rt,m):null;if(S.useRt&&!RL)return null;const lh=Math.min(3.5,Math.max(.3,RL?RL.lh*fh:(ah+da)/2*hm*fh)),la=Math.min(3.5,Math.max(.3,RL?RL.la*fa:(aa+dh)/2*am*fa)),rho=-.08;
   const tau=(i,j)=>i===0&&j===0?1-lh*la*rho:i===0&&j===1?1+lh*rho:i===1&&j===0?1+la*rho:i===1&&j===1?1-rho:1;
   let p1=0,px=0,p2=0,o15=0,o25=0,o35=0,bt=0,sc=[];
   for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const p=pois(lh,i)*pois(la,j)*tau(i,j);
@@ -427,7 +448,7 @@ async function drawTips(){
   const key=DAY+'|'+LF;if(!TIPS||TIPS.key!==key)TIPS={key,out:[],done:0,run:false,fin:false,msg:''};
   const T=TIPS,show=()=>{if(VIEW!=='p'||TIPS!==T)return;
     const o=topN(T),dec=o.filter(x=>x.m.status==='finished'&&x.m.hs!=null),wn=dec.filter(x=>won(x.P.k,x.m.hs,x.m.as)).length,pf=dec.reduce((t,x)=>t+(won(x.P.k,x.m.hs,x.m.as)?x.P.odd-1:-1),0);
-    const st=!T.fin?(T.msg||`Analizez… ${T.done}/${src.length} meciuri`):o.length?`Top ${o.length} din ${src.length} meciuri analizate.${dec.length?` Validare: ${wn}/${dec.length} corecte · profit ${pf>=0?'+':''}${pf.toFixed(2)}u (date de dinaintea meciului, cote de închidere).`:' Cote 1.30–2.00, probabilitate ≥'+Math.round(PARAMS.minp*100)+'%, combinate cu piața.'}`:'Nicio predicție nu trece filtrul (probabilitate ≥'+Math.round(PARAMS.minp*100)+'%, cotă 1.30–2.00, model și piață de acord). Azi e mai bine să nu pariezi.';
+    const st=!T.fin?(T.msg||`Analizez… ${T.done}/${src.length} meciuri`):o.length?`Top ${o.length} din ${src.length} meciuri analizate.${dec.length?` Validare: ${wn}/${dec.length} corecte · profit ${pf>=0?'+':''}${pf.toFixed(2)}u (date de dinaintea meciului, cote de închidere).`:' Cote 1.30–2.00, probabilitate ≥'+Math.round(PARAMS.minp*100)+'%. Alegerile urmează piața (cel mai bun predictor din teste); rezultatul mediu pe termen lung e o pierdere mică, egală cu marja casei.'}`:'Nicio predicție nu trece filtrul (probabilitate ≥'+Math.round(PARAMS.minp*100)+'%, cotă 1.30–2.00, model și piață de acord). Azi e mai bine să nu pariezi.';
     $('#list').innerHTML=`<div class="sec"><h3>Pontul zilei${past?' · '+new Date(src[0].date).toLocaleDateString('ro',{day:'numeric',month:'short'}):''}</h3><div class="note" style="margin:0">${st}</div></div>`+o.map((x,i)=>{const{m,P,M}=x;return `<div class="m" data-id="${m.id}"><div class="rk">${i+1}</div><div class="tms"><div><span class="tn">${logo(m.hid,m.home,20)}${esc(m.home)}</span></div><div><span class="tn">${logo(m.aid,m.away,20)}${esc(m.away)}</span></div><div class="tp"><span>${esc(P.n)}</span><span>${P.odd.toFixed(2)} · ${(P.p*100).toFixed(0)}%</span></div><div class="why">${m.status==='finished'?`FT ${m.hs}-${m.as}`:fmtT(m.date)} · xG ${M.lh.toFixed(1)}–${M.la.toFixed(1)}${M.mk?' · confirmat de piață':''}${M.ctx[0]?' · '+esc(M.ctx[0]):''}</div></div>${vb(x)}</div>`}).join('')};
   show();if(T.run)return;T.run=true;let i=0;
   await Promise.all([0,1,2].map(async()=>{while(i<src.length){const m=src[i++];
@@ -439,13 +460,16 @@ async function drawTips(){
   await Promise.all([0,1].map(async()=>{while(k<top.length){const x=top[k++];
     await Promise.all([enrich(x.hr,5),enrich(x.ar,5),enrich(seasOf(x.m,x.hr),10),enrich(seasOf(x.m,x.ar),10)]);calc(x);show()}}));
   T.fin=true;topN(T).forEach(x=>saveHist(x.m,x.P));show()}
-const KINDS=[['Model fără piață',0],['Mix 50/50',.5],['Mix 85% piață',.85],['Mix 85% + filtru acord',.85,1],['Piață pură',1],['Aleatoriu (ochii închiși)',1,0,1]];
+const KINDS=[
+ {n:'Model v1 fără piață',w:0},{n:'Mix v1 85% piață',w:.85},{n:'Piață pură',w:1},{n:'Aleatoriu (ochii închiși)',w:1,rnd:1},
+ {n:'Rating fără piață',w:0,rt:1},{n:'Rating + piață 50/50',w:.5,rt:1},{n:'Rating + piață 85%',w:.85,rt:1},
+ {n:'Valoare: rating, EV ≥8%',w:0,rt:1,ev:1.08},{n:'Valoare: rating+piață, EV ≥4%',w:.5,rt:1,ev:1.04}];
 async function drawTest(){
   if(!TEST)TEST={done:0,n:0,res:KINDS.map(()=>({n:0,w:0,pr:0,pp:0})),run:false,fin:false};
   const T=TEST,show=()=>{if(VIEW!=='t'||TEST!==T)return;
     $('#list').innerHTML=`<div class="sec"><h3>Test pe meciuri trecute</h3><div class="note" style="margin:0 0 10px">${T.fin?`Eșantion de ${T.n} meciuri terminate din ultimele 14 zile: date de dinaintea meciului, cote de închidere, câte un pariu per meci (cotă 1.30–2.00), fără xG încărcat pe loc.`:`Analizez… ${T.done}/${T.n||'?'} meciuri`}</div>
     <div class="vs4 hd"><span>Strategie</span><span>Pariuri</span><span>Reușită</span><span>Promis</span><span>Profit</span></div>
-    ${KINDS.map((k,i)=>{const r=T.res[i];return `<div class="vs4"><span>${k[0]}</span><b>${r.n}</b><b>${r.n?(100*r.w/r.n).toFixed(0)+'%':'—'}</b><b>${r.n?(100*r.pp/r.n).toFixed(0)+'%':'—'}</b><b class="${r.pr>=0?'up':'dn'}">${r.pr>=0?'+':''}${r.pr.toFixed(1)}</b></div>`}).join('')}
+    ${KINDS.map((k,i)=>{const r=T.res[i];return `<div class="vs4"><span>${k.n}</span><b>${r.n}</b><b>${r.n?(100*r.w/r.n).toFixed(0)+'%':'—'}</b><b>${r.n?(100*r.pp/r.n).toFixed(0)+'%':'—'}</b><b class="${r.pr>=0?'up':'dn'}">${r.pr>=0?'+':''}${r.pr.toFixed(1)}</b></div>`}).join('')}
     <div class="note">„Promis” = probabilitatea medie anunțată de strategie. „Profit” în unități, miză 1. Dacă „Reușită” e mult sub „Promis”, strategia e supraîncrezătoare. ${T.fin?'Eșantion mic: diferențe de câteva procente nu sunt semnificative.':''}</div><button class="btn b2" id="tre">Alt eșantion</button></div>${optHtml()}`;
     const b=$('#tre');if(b)b.onclick=()=>{TEST=null;drawTest()};const g=$('#optgo');if(g)g.onclick=optRun;const ap=$('#optap');if(ap)ap.onclick=optApply};
   T.show=show;show();if(T.run)return;T.run=true;
@@ -456,9 +480,10 @@ async function drawTest(){
   const src=pool.slice(0,80);T.n=src.length;let q=0;
   await Promise.all([0,1,2,3].map(async()=>{while(q<src.length){const m=src[q++];
     try{const [hr,ar,o]=await Promise.all([tRecs(m,m.hid),tRecs(m,m.aid),api(`/events/${m.id}/odds/`).catch(()=>null)]);
-      const od=o&&o.odds;if(od&&od.home_win&&hr.length>=3&&ar.length>=3){const S2={hr,ar,hs:seasOf(m,hr),as:seasOf(m,ar)};
-        KINDS.forEach((k,ix)=>{const M=model(S2,m,od,k[1]);if(!M)return;if(k[2]&&M.dis!=null&&M.dis>.15)return;
-          let P;if(k[3]){const C=pick(M,od,m,true).filter(c=>c.real);P=C[Math.floor(Math.random()*C.length)]}else P=pick(M,od,m);
+      const od=o&&o.odds;if(od&&od.home_win&&hr.length>=3&&ar.length>=3){const S2={hr,ar,hs:seasOf(m,hr),as:seasOf(m,ar)},rt=await leagueRatings(m).catch(()=>null),S2r={...S2,rt,useRt:true};
+        KINDS.forEach((k,ix)=>{if(k.rt&&!rt)return;const M=model(k.rt?S2r:S2,m,od,k.w);if(!M)return;
+          let P;if(k.rnd||k.ev){const C=pick(M,od,m,true).filter(c=>c.real&&(!k.ev||c.p*c.odd>=k.ev));
+            P=k.rnd?C[Math.floor(Math.random()*C.length)]:C.sort((a,b)=>b.p*b.odd-a.p*a.odd)[0]}else P=pick(M,od,m);
           if(!P||!P.real)return;const r=T.res[ix],w=won(P.k,m.hs,m.as);r.n++;if(w)r.w++;r.pp+=P.p;r.pr+=w?P.odd-1:-1})}}catch(e){}
     T.done++;show()}}));
   T.fin=true;show()}
@@ -472,7 +497,7 @@ function optHtml(){
   h+=`<div class="vs4 hd"><span>Combinație (validare)</span><span>Pariuri</span><span>Reușită</span><span>Promis</span><span>Profit</span></div>`+O.rows.map(r=>`<div class="vs4"><span>piață ${pc(r.w)}% · acord ≤${pc(r.d)} · p≥${pc(r.p)}<br><i style="font-size:11px;color:var(--mut);font-style:normal">antrenare: ${r.a.n} pariuri, ${pc(r.a.wn/r.a.n)}%, ROI ${(100*r.a.pr/r.a.n).toFixed(0)}%</i></span><b>${r.b.n}</b><b>${r.b.n?pc(r.b.wn/r.b.n)+'%':'—'}</b><b>${r.b.n?pc(r.b.pp/r.b.n)+'%':'—'}</b><b class="${r.b.pr>=0?'up':'dn'}">${r.b.pr>=0?'+':''}${r.b.pr.toFixed(1)}</b></div>`).join('');
   h+=`<div class="note">${b0.pr<0?'Pe datele de validare nicio combinație din top nu are profit pozitiv în cea mai bună variantă: marja caselor de pariuri mănâncă avantajul. Setările de mai sus sunt cele mai puțin proaste, nu o garanție.':'Verifică mai ales coloana „Reușită” față de „Promis” pe validare. Un eșantion de acest fel e mic, deci rezultatele pot varia.'}</div><button class="btn b2" id="optap">Aplică prima combinație</button></div>`;
   return h}
-function optApply(){const r=OPT&&OPT.rows[0];if(!r)return;PARAMS={w:r.w,dis:r.d,minp:r.p};lsSet('bsd_params',PARAMS);TIPS=null;TEST&&TEST.show&&TEST.show()}
+function optApply(){const r=OPT&&OPT.rows[0];if(!r)return;PARAMS={w:r.w,dis:r.d,minp:r.p};lsSet('bsd_params2',PARAMS);TIPS=null;TEST&&TEST.show&&TEST.show()}
 async function optRun(){
   const O=OPT={done:0,n:0,data:[],rows:[],fin:false},upd=()=>TEST&&TEST.show&&TEST.show();upd();
   const d2=ymd(new Date()),d1=ymd(new Date(Date.now()-30*864e5));let out=[],url=`/events/?date_from=${d1}&date_to=${d2}&status=finished&limit=200`;
